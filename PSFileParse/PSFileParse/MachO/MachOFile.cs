@@ -1,6 +1,8 @@
 using PSFileParse.Auxiliary;
 using System;
 using System.Collections.Generic;
+using System.Net.Configuration;
+using System.Text;
 
 namespace PSFileParse.MachO
 {
@@ -22,6 +24,7 @@ namespace PSFileParse.MachO
         public Dictionary<String, Object> DyldInfo { get; } = new Dictionary<String, Object>();
         public TwoLevelHintEntry[] TwoLevelHints { get; }
         public String Entitlements { get; }
+        public String Requirements { get; }
         internal static UInt32 SymtabIndex { get; set; }
         internal static UInt32 DysymtabIndex { get; set; }
         internal static UInt32 TwoLevelHintIndex { get; set; }
@@ -372,7 +375,21 @@ namespace PSFileParse.MachO
                         {
                             Entitlements = System.Text.Encoding.UTF8.GetString(
                                 ((CSGenericBlobs)signature.Blobs[i].Content).Data);
-                            break;
+                        }
+                        else if (signature.Blobs[i].Type == CSSlotType.Requirements)
+                        {
+                            var blob = (CSRequirementsBlob)signature.Blobs[i].Content;
+                            var exprs = new StringBuilder();
+
+                            foreach (var req in blob.Requirements)
+                            {
+                                if (exprs.Length > 0)
+                                    exprs.Append(" ");
+
+                                exprs.Append(req.Expression);
+                            }
+
+                            Requirements = exprs.ToString();
                         }
                     }
                 }
