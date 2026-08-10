@@ -82,7 +82,7 @@ namespace PSFileParse.MachO
     public enum CSCertIndex
     {
         Leaf = 0,
-        Anchor = -1,
+        Root = -1,
     }
 
 

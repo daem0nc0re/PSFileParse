@@ -1,6 +1,7 @@
 ﻿using PSFileParse.Auxiliary;
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace PSFileParse.MachO
 {
@@ -66,10 +67,18 @@ namespace PSFileParse.MachO
         }
 
 
+        internal static String GetExpression(CSRequirementEntry req)
+        {
+            return String.Format("{0} => {1}",
+                req.Type.ToString().ToLower(),
+                GetExpression(req.Operations));
+        }
+
+
         internal static String GetExpression(CSRequirementOperation[] operations)
         {
-            var cond_stack = new Stack<CSRequirementExprOperation>();
             var expr_stack = new Stack<String>();
+            var logical_count = 0;
 
             foreach (var op in operations)
             {
@@ -77,7 +86,8 @@ namespace PSFileParse.MachO
                     (op.Expr == CSRequirementExprOperation.Or) ||
                     (op.Expr == CSRequirementExprOperation.Not))
                 {
-                    cond_stack.Push(op.Expr);
+                    expr_stack.Push(op.Expr.ToString().ToLower());
+                    logical_count++;
                 }
                 else if (op.Expr == CSRequirementExprOperation.Ident)
                 {
@@ -135,24 +145,78 @@ namespace PSFileParse.MachO
                         op.Operand2));
                 }
 
-                for (var i = 0; i < cond_stack.Count; i++)
+                while (logical_count > 0)
                 {
-                    if ((cond_stack.Peek() == CSRequirementExprOperation.Not) &&
-                        (expr_stack.Count > 0))
-                    {
-                        var expr = String.Format("! {0}", expr_stack.Pop());
-                        expr_stack.Push(expr);
-                        cond_stack.Pop();
-                    }
-                    else if (expr_stack.Count > 1)
+                    if (expr_stack.Count > 2) // and, or, not
                     {
                         var expr1 = expr_stack.Pop();
                         var expr2 = expr_stack.Pop();
-                        var expr = String.Format("{0} {1} {2}",
-                            expr2,
-                            cond_stack.Pop().ToString().ToLower(),
-                            expr1);
-                        expr_stack.Push(expr);
+                        var expr3 = expr_stack.Pop();
+
+                        if ((expr2 == "not") &&
+                            ((expr1 != "not") && (expr1 != "and") && (expr1 != "or")))
+                        {
+                            if (Regex.IsMatch(expr1, " (and|or) ") || Regex.IsMatch(expr1, "! "))
+                                expr2 = String.Format("! ({0})", expr1);
+                            else
+                                expr2 = String.Format("! {0}", expr1);
+
+                            expr_stack.Push(expr3);
+                            expr_stack.Push(expr2);
+                            logical_count--;
+                        }
+                        else if (((expr3 == "and") || (expr3 == "or")) &&
+                            ((expr2 != "not") && (expr2 != "and") && (expr2 != "or")) &&
+                            ((expr1 != "not") && (expr1 != "and") && (expr1 != "or")))
+                        {
+                            if (Regex.IsMatch(expr1, " (and|or) ") || Regex.IsMatch(expr1, "! "))
+                                expr1 = String.Format("({0})", expr1);
+                            else
+                                expr1 = String.Format("{0}", expr1);
+
+                            if (Regex.IsMatch(expr2, " (and|or) ") || Regex.IsMatch(expr2, "! "))
+                                expr2 = String.Format("({0})", expr2);
+                            else
+                                expr2 = String.Format("{0}", expr2);
+
+                            expr3 = String.Format("{0} {1} {2}", expr2, expr3, expr1);
+                            expr_stack.Push(expr3);
+                            logical_count--;
+                        }
+                        else
+                        {
+                            expr_stack.Push(expr3);
+                            expr_stack.Push(expr2);
+                            expr_stack.Push(expr1);
+                            break;
+                        }
+                    }
+                    else if (expr_stack.Count > 1) // not
+                    {
+                        var expr1 = expr_stack.Pop();
+                        var expr2 = expr_stack.Pop();
+
+                        if ((expr2 == "not") &&
+                            ((expr1 != "not") && (expr1 != "and") && (expr1 != "or")))
+                        {
+                            if (Regex.IsMatch(expr1, " (and|or) ") || Regex.IsMatch(expr1, "! "))
+                                expr2 = String.Format("! ({0})", expr1);
+                            else
+                                expr2 = String.Format("! {0}", expr1);
+
+                            expr_stack.Push(expr2);
+                            logical_count--;
+                        }
+                        else
+                        {
+                            expr_stack.Push(expr2);
+                            expr_stack.Push(expr1);
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        break;
                     }
                 }
             }
