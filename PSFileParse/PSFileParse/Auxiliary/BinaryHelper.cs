@@ -6,7 +6,7 @@ namespace PSFileParse.Auxiliary
 {
     internal class BinaryHelper
     {
-        public static String GetAnsiString(byte[] data, UInt32 offset)
+        internal static String GetAnsiString(byte[] data, UInt32 offset)
         {
             var bytes = new List<byte>();
 
@@ -24,7 +24,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetAnsiString(byte[] data, ref UInt32 offset)
+        internal static String GetAnsiString(byte[] data, ref UInt32 offset)
         {
             var bytes = new List<byte>();
 
@@ -42,7 +42,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetAnsiString(byte[] data, UInt64 offset)
+        internal static String GetAnsiString(byte[] data, UInt64 offset)
         {
             var bytes = new List<byte>();
 
@@ -60,7 +60,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetAnsiString(byte[] data, ref UInt64 offset)
+        internal static String GetAnsiString(byte[] data, ref UInt64 offset)
         {
             var bytes = new List<byte>();
 
@@ -78,7 +78,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetAnsiString(byte[] data, UInt32 offset, UInt32 length)
+        internal static String GetAnsiString(byte[] data, UInt32 offset, UInt32 length)
         {
             var bytes = new byte[length];
 
@@ -89,7 +89,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetAnsiString(byte[] data, UInt64 offset, UInt32 length)
+        internal static String GetAnsiString(byte[] data, UInt64 offset, UInt32 length)
         {
             var bytes = new byte[length];
 
@@ -100,7 +100,35 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUnicodeString(byte[] data, UInt32 offset)
+        internal static String GetOIDString(byte[] data, UInt32 offset, UInt32 length)
+        {
+            if (length == 0)
+                return null;
+
+            var oidBuilder = new StringBuilder(String.Format("{0}.{1}",
+                data[offset] / 40,
+                data[offset] % 40));
+
+            for (UInt32 i = 1u; i < length;)
+            {
+                var msb = true;
+                var value = 0u;
+
+                while (msb)
+                {
+                    msb = ((data[offset + i] & 0x80) != 0);
+                    value = (value << 7) | (UInt32)(data[offset + i] & 0x7F);
+                    i++;
+                }
+
+                oidBuilder.AppendFormat(".{0}", value);
+            }
+
+            return oidBuilder.ToString();
+        }
+
+
+        internal static String GetUnicodeString(byte[] data, UInt32 offset)
         {
             var bytes = new List<byte>();
 
@@ -120,7 +148,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUnicodeString(byte[] data, ref UInt32 offset)
+        internal static String GetUnicodeString(byte[] data, ref UInt32 offset)
         {
             var bytes = new List<byte>();
 
@@ -140,7 +168,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUnicodeString(byte[] data, UInt64 offset)
+        internal static String GetUnicodeString(byte[] data, UInt64 offset)
         {
             var bytes = new List<byte>();
 
@@ -160,7 +188,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUnicodeString(byte[] data, ref UInt64 offset)
+        internal static String GetUnicodeString(byte[] data, ref UInt64 offset)
         {
             var bytes = new List<byte>();
 
@@ -180,7 +208,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUnicodeString(byte[] data, UInt32 offset, UInt32 length)
+        internal static String GetUnicodeString(byte[] data, UInt32 offset, UInt32 length)
         {
             var bytes = new byte[length  * 2];
 
@@ -191,7 +219,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUnicodeString(byte[] data, UInt64 offset, UInt32 length)
+        internal static String GetUnicodeString(byte[] data, UInt64 offset, UInt32 length)
         {
             var bytes = new byte[length * 2];
 
@@ -202,7 +230,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUTF8String(byte[] data, UInt32 offset)
+        internal static String GetUTF8String(byte[] data, UInt32 offset)
         {
             var bytes = new List<byte>();
 
@@ -220,7 +248,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUTF8String(byte[] data, UInt64 offset)
+        internal static String GetUTF8String(byte[] data, UInt64 offset)
         {
             var bytes = new List<byte>();
 
@@ -238,7 +266,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUTF8String(byte[] data, ref UInt32 offset)
+        internal static String GetUTF8String(byte[] data, ref UInt32 offset)
         {
             var bytes = new List<byte>();
 
@@ -257,7 +285,7 @@ namespace PSFileParse.Auxiliary
 
 
 
-        public static String GetUTF8String(byte[] data, ref UInt64 offset)
+        internal static String GetUTF8String(byte[] data, ref UInt64 offset)
         {
             var bytes = new List<byte>();
 
@@ -275,7 +303,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUTF8String(byte[] data, UInt32 offset, UInt32 length)
+        internal static String GetUTF8String(byte[] data, UInt32 offset, UInt32 length)
         {
             var bytes = new byte[length];
 
@@ -286,7 +314,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static String GetUTF8String(byte[] data, UInt64 offset, UInt32 length)
+        internal static String GetUTF8String(byte[] data, UInt64 offset, UInt32 length)
         {
             var bytes = new byte[length];
 
@@ -297,31 +325,31 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int16 ToInt16(byte[] data, UInt32 offset)
+        internal static Int16 ToInt16(byte[] data, UInt32 offset)
         {
             return (Int16)((data[offset + 1] << 8) | data[offset]);
         }
 
 
-        public static Int16 ToInt16(byte[] data, UInt64 offset)
+        internal static Int16 ToInt16(byte[] data, UInt64 offset)
         {
             return (Int16)((data[offset + 1] << 8) | data[offset]);
         }
 
 
-        public static Int16 ToInt16Big(byte[] data, UInt32 offset)
+        internal static Int16 ToInt16Big(byte[] data, UInt32 offset)
         {
             return (Int16)((data[offset] << 8) | data[offset + 1]);
         }
 
 
-        public static Int16 ToInt16Big(byte[] data, UInt64 offset)
+        internal static Int16 ToInt16Big(byte[] data, UInt64 offset)
         {
             return (Int16)((data[offset] << 8) | data[offset + 1]);
         }
 
 
-        public static Int32 ToInt32(byte[] data, UInt32 offset)
+        internal static Int32 ToInt32(byte[] data, UInt32 offset)
         {
             return ((data[offset+3] << 24) |
                 (data[offset + 2] << 16) |
@@ -330,7 +358,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int32 ToInt32(byte[] data, UInt64 offset)
+        internal static Int32 ToInt32(byte[] data, UInt64 offset)
         {
             return ((data[offset + 3] << 24) |
                 (data[offset + 2] << 16) |
@@ -339,7 +367,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int32 ToInt32Big(byte[] data, UInt32 offset)
+        internal static Int32 ToInt32Big(byte[] data, UInt32 offset)
         {
             return ((data[offset] << 24) |
                 (data[offset + 1] << 16) |
@@ -348,7 +376,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int32 ToInt32Big(byte[] data, UInt64 offset)
+        internal static Int32 ToInt32Big(byte[] data, UInt64 offset)
         {
             return ((data[offset] << 24) |
                 (data[offset + 1] << 16) |
@@ -357,7 +385,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int64 ToInt64(byte[] data, UInt32 offset)
+        internal static Int64 ToInt64(byte[] data, UInt32 offset)
         {
             var lower = (UInt32)((data[offset + 3] << 24) |
                 (data[offset + 2] << 16) |
@@ -371,7 +399,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int64 ToInt64(byte[] data, UInt64 offset)
+        internal static Int64 ToInt64(byte[] data, UInt64 offset)
         {
             var lower = (UInt32)((data[offset + 3] << 24) |
                 (data[offset + 2] << 16) |
@@ -385,7 +413,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int64 ToInt64Big(byte[] data, UInt32 offset)
+        internal static Int64 ToInt64Big(byte[] data, UInt32 offset)
         {
             var lower = (Int64)((data[offset + 4] << 24) |
                 (data[offset + 5] << 16) |
@@ -399,7 +427,7 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static Int64 ToInt64Big(byte[] data, UInt64 offset)
+        internal static Int64 ToInt64Big(byte[] data, UInt64 offset)
         {
             var lower = (Int64)((data[offset + 4] << 24) |
                 (data[offset + 5] << 16) |
@@ -413,73 +441,73 @@ namespace PSFileParse.Auxiliary
         }
 
 
-        public static UInt16 ToUInt16(byte[] data, UInt32 offset)
+        internal static UInt16 ToUInt16(byte[] data, UInt32 offset)
         {
             return (UInt16)ToInt16(data, offset);
         }
 
 
-        public static UInt16 ToUInt16(byte[] data, UInt64 offset)
+        internal static UInt16 ToUInt16(byte[] data, UInt64 offset)
         {
             return (UInt16)ToInt16(data, offset);
         }
 
 
-        public static UInt16 ToUInt16Big(byte[] data, UInt32 offset)
+        internal static UInt16 ToUInt16Big(byte[] data, UInt32 offset)
         {
             return (UInt16)ToInt16Big(data, offset);
         }
 
 
-        public static UInt16 ToUInt16Big(byte[] data, UInt64 offset)
+        internal static UInt16 ToUInt16Big(byte[] data, UInt64 offset)
         {
             return (UInt16)ToInt16Big(data, offset);
         }
 
 
-        public static UInt32 ToUInt32(byte[] data, UInt32 offset)
+        internal static UInt32 ToUInt32(byte[] data, UInt32 offset)
         {
             return (UInt32)ToInt32(data, offset);
         }
 
 
-        public static UInt32 ToUInt32(byte[] data, UInt64 offset)
+        internal static UInt32 ToUInt32(byte[] data, UInt64 offset)
         {
             return (UInt32)ToInt32(data, offset);
         }
 
 
-        public static UInt32 ToUInt32Big(byte[] data, UInt32 offset)
+        internal static UInt32 ToUInt32Big(byte[] data, UInt32 offset)
         {
             return (UInt32)ToInt32Big(data, offset);
         }
 
 
-        public static UInt32 ToUInt32Big(byte[] data, UInt64 offset)
+        internal static UInt32 ToUInt32Big(byte[] data, UInt64 offset)
         {
             return (UInt32)ToInt32Big(data, offset);
         }
 
 
-        public static UInt64 ToUInt64(byte[] data, UInt32 offset)
+        internal static UInt64 ToUInt64(byte[] data, UInt32 offset)
         {
             return (UInt64)ToInt64(data, offset);
         }
 
 
-        public static UInt64 ToUInt64(byte[] data, UInt64 offset)
+        internal static UInt64 ToUInt64(byte[] data, UInt64 offset)
         {
             return (UInt64)ToInt64(data, offset);
         }
 
 
-        public static UInt64 ToUInt64Big(byte[] data, UInt32 offset)
+        internal static UInt64 ToUInt64Big(byte[] data, UInt32 offset)
         {
             return (UInt64)ToInt64Big(data, offset);
         }
 
 
-        public static UInt64 ToUInt64Big(byte[] data, UInt64 offset)
+        internal static UInt64 ToUInt64Big(byte[] data, UInt64 offset)
         {
             return (UInt64)ToInt64Big(data, offset);
         }

@@ -79,6 +79,13 @@ namespace PSFileParse.MachO
     }
 
 
+    public enum CSCertIndex
+    {
+        Leaf = 0,
+        Anchor = -1,
+    }
+
+
     [Flags]
     public enum CSCodeDirectoryFlags : UInt32
     {
@@ -169,7 +176,7 @@ namespace PSFileParse.MachO
     }
 
 
-    public enum CSRequirementExprOperation
+    public enum CSRequirementExprOperation : UInt32
     {
         False,
         True,
@@ -191,7 +198,16 @@ namespace PSFileParse.MachO
         CertPolicy,
         NamedAnchor,
         NamedCode,
-        ExprOpCount
+        ExprOpCount,
+        FlagMask = 0xFF000000,
+        GenericFalse = 0x80000000,
+        GenericSkip = 0x40000000
+    }
+
+
+    public enum CSRequirementKind
+    {
+        Expr = 1
     }
 
 
@@ -209,12 +225,14 @@ namespace PSFileParse.MachO
     }
 
 
-    [Flags]
-    public enum CSRequirementSemanticFlags : UInt32
+    public enum CSRequirementType : UInt32
     {
-        FlagMask = 0xFF000000,
-        GenericFalse = 0x80000000,
-        GenericSkip = 0x40000000,
+        Host = 1,
+        Guest = 2,
+        Designated = 3,
+        Library = 4,
+        Plugin = 5,
+        Invalid
     }
 
 

@@ -82,6 +82,7 @@
     <Compile Include="MachO\CSBlobEntry.cs" />
     <Compile Include="MachO\CSCodeDirectory.cs" />
     <Compile Include="MachO\CSRequirementEntry.cs" />
+    <Compile Include="MachO\CSRequirementOperation.cs" />
     <Compile Include="MachO\CSRequirementsBlob.cs" />
     <Compile Include="MachO\CSSuperBlob.cs" />
     <Compile Include="MachO\CSCodeSlot.cs" />

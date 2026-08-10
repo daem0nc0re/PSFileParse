@@ -1,16 +1,20 @@
 ﻿using PSFileParse.Auxiliary;
 using System;
+using System.Collections.Generic;
 
 namespace PSFileParse.MachO
 {
     public sealed class CSRequirementEntry
     {
         public UInt32 Index { get; }
-        public CSSlotType Type { get; }
+        public CSRequirementType Type { get; }
         public UInt32 Offset { get; }
         public CSMagic Magic { get; }
         public UInt32 Length { get; }
-        public byte[] Data { get; }
+        public CSRequirementKind Kind { get; }
+        public byte[] OpCode { get; }
+        public CSRequirementOperation[] Operations { get; }
+        public String Expression { get; }
 
 
         public CSRequirementEntry(
@@ -20,23 +24,183 @@ namespace PSFileParse.MachO
             UInt32 superblob_base)
         {
             Index = index;
-            Type = (CSSlotType)BinaryHelper.ToUInt32Big(filebytes, offset);
+            Type = (CSRequirementType)BinaryHelper.ToUInt32Big(filebytes, offset);
             Offset = BinaryHelper.ToUInt32Big(filebytes, offset + 4);
             Magic = (CSMagic)BinaryHelper.ToUInt32Big(filebytes, superblob_base + Offset);
             Length = BinaryHelper.ToUInt32Big(filebytes, superblob_base + Offset + 4);
-            Data = new byte[Length - 8];
-            Array.Copy(filebytes, superblob_base + Offset + 8, Data, 0, Data.Length);
+            Kind = (CSRequirementKind)BinaryHelper.ToUInt32Big(filebytes, superblob_base + Offset + 8);
+            OpCode = new byte[Length - 12];
+            Array.Copy(filebytes, superblob_base + Offset + 12, OpCode, 0, OpCode.Length);
+
+            if (Length > 0)
+            {
+                var ops = new List<CSRequirementOperation>();
+                var i = 0u;
+                var oft = 0u;
+
+                while (oft < OpCode.Length)
+                {
+                    var op = new CSRequirementOperation(OpCode, ref oft, i++);
+                    ops.Add(op);
+                }
+
+                Operations = ops.ToArray();
+
+                Expression = String.Format("{0} => {1}",
+                    Type.ToString().ToLower(),
+                    GetExpression(Operations));
+            }
         }
 
 
         public override String ToString()
         {
-            return String.Format("@{{Type={0}; Offset={1}; Magic={2}; Length={3}; Data={4}}}",
+            return String.Format("@{{Type={0}; Offset={1}; Magic={2}; Length={3}; Kind={4}; OpCode={5}; Operations={6}}}",
                 Type,
                 Offset,
                 Magic,
                 Length,
-                Data);
+                Kind,
+                OpCode,
+                Operations);
+        }
+
+
+        internal static String GetExpression(CSRequirementOperation[] operations)
+        {
+            var cond_stack = new Stack<CSRequirementExprOperation>();
+            var expr_stack = new Stack<String>();
+
+            foreach (var op in operations)
+            {
+                if ((op.Expr == CSRequirementExprOperation.And) ||
+                    (op.Expr == CSRequirementExprOperation.Or) ||
+                    (op.Expr == CSRequirementExprOperation.Not))
+                {
+                    cond_stack.Push(op.Expr);
+                }
+                else if (op.Expr == CSRequirementExprOperation.Ident)
+                {
+                    expr_stack.Push(String.Format("identifier {0}", op.Operand1));
+                }
+                else if (op.Expr == CSRequirementExprOperation.AppleAnchor)
+                {
+                    expr_stack.Push("anchor apple");
+                }
+                else if (op.Expr == CSRequirementExprOperation.AnchorHash)
+                {
+                    expr_stack.Push(String.Format("anchor {0}", op.Operand1));
+                }
+                else if (op.Expr == CSRequirementExprOperation.CDHash)
+                {
+                    expr_stack.Push(String.Format("cdhash {0}", op.Operand1));
+                }
+                else if (op.Expr == CSRequirementExprOperation.InfoKeyField)
+                {
+                    expr_stack.Push(ParseMatchExpression(
+                        "info",
+                        (CSRequirementMatchOperation)op.Match,
+                        op.Operand1,
+                        op.Operand2));
+                }
+                else if ((op.Expr == CSRequirementExprOperation.CertField) ||
+                    (op.Expr == CSRequirementExprOperation.CertGeneric) ||
+                    (op.Expr == CSRequirementExprOperation.CertPolicy))
+                {
+                    expr_stack.Push(ParseMatchExpression(
+                        "certificate",
+                        (CSRequirementMatchOperation)op.Match,
+                        String.Format("{0} {1}", ((CSCertIndex)op.CertIndex).ToString().ToLower(), op.Operand1),
+                        op.Operand2));
+                }
+                else if (op.Expr == CSRequirementExprOperation.TrustedCert)
+                {
+                    expr_stack.Push(String.Format("certificate {0} trusted",
+                        ((CSCertIndex)op.CertIndex).ToString().ToLower()));
+                }
+                else if (op.Expr == CSRequirementExprOperation.TrustedCerts)
+                {
+                    expr_stack.Push("anchor trusted");
+                }
+                else if (op.Expr == CSRequirementExprOperation.AppleGenericAnchor)
+                {
+                    expr_stack.Push("anchor apple generic");
+                }
+                else if (op.Expr == CSRequirementExprOperation.EntitlementField)
+                {
+                    expr_stack.Push(ParseMatchExpression(
+                        "entitlement",
+                        (CSRequirementMatchOperation)op.Match,
+                        op.Operand1,
+                        op.Operand2));
+                }
+
+                for (var i = 0; i < cond_stack.Count; i++)
+                {
+                    if ((cond_stack.Peek() == CSRequirementExprOperation.Not) &&
+                        (expr_stack.Count > 0))
+                    {
+                        var expr = String.Format("! {0}", expr_stack.Pop());
+                        expr_stack.Push(expr);
+                        cond_stack.Pop();
+                    }
+                    else if (expr_stack.Count > 1)
+                    {
+                        var expr1 = expr_stack.Pop();
+                        var expr2 = expr_stack.Pop();
+                        var expr = String.Format("{0} {1} {2}",
+                            expr2,
+                            cond_stack.Pop().ToString().ToLower(),
+                            expr1);
+                        expr_stack.Push(expr);
+                    }
+                }
+            }
+
+            return expr_stack.Pop();
+        }
+
+
+        private static String ParseMatchExpression(
+            String prefix,
+            CSRequirementMatchOperation match,
+            String operand1,
+            String operand2)
+        {
+            String result = null;
+
+            if (match == CSRequirementMatchOperation.Exists)
+            {
+                result = String.Format("{0} {1} exists", prefix, operand1);
+            }
+            else if (match == CSRequirementMatchOperation.Equal)
+            {
+                result = String.Format("{0} {1} = {2}", prefix, operand1, operand2);
+            }
+            else if (match == CSRequirementMatchOperation.Contains)
+            { }
+            else if (match == CSRequirementMatchOperation.BeginsWith)
+            { }
+            else if (match == CSRequirementMatchOperation.EndsWith)
+            { }
+            else if (match == CSRequirementMatchOperation.LessThan)
+            {
+                result = String.Format("{0} {1} < {2}", prefix, operand1, operand2);
+            }
+            else if (match == CSRequirementMatchOperation.GreaterThan)
+            {
+                result = String.Format("{0} {1} > {2}", prefix, operand1, operand2);
+            }
+            else if (match == CSRequirementMatchOperation.LessEqual)
+            {
+                result = String.Format("{0} {1} <= {2}", prefix, operand1, operand2);
+            }
+            else if (match == CSRequirementMatchOperation.GreaterEqual)
+            {
+                result = String.Format("{0} {1} >= {2}", prefix, operand1, operand2);
+            }
+
+            return result;
         }
     }
 }
