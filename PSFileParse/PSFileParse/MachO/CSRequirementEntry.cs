@@ -173,16 +173,13 @@ namespace PSFileParse.MachO
             {
                 result = String.Format("{0} {1} exists", prefix, operand1);
             }
-            else if (match == CSRequirementMatchOperation.Equal)
+            else if ((match == CSRequirementMatchOperation.Equal) ||
+                (match == CSRequirementMatchOperation.Contains) ||
+                (match == CSRequirementMatchOperation.BeginsWith) ||
+                (match == CSRequirementMatchOperation.EndsWith))
             {
                 result = String.Format("{0} {1} = {2}", prefix, operand1, operand2);
             }
-            else if (match == CSRequirementMatchOperation.Contains)
-            { }
-            else if (match == CSRequirementMatchOperation.BeginsWith)
-            { }
-            else if (match == CSRequirementMatchOperation.EndsWith)
-            { }
             else if (match == CSRequirementMatchOperation.LessThan)
             {
                 result = String.Format("{0} {1} < {2}", prefix, operand1, operand2);

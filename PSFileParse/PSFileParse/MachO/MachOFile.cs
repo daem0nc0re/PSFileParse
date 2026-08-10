@@ -1,7 +1,6 @@
 using PSFileParse.Auxiliary;
 using System;
 using System.Collections.Generic;
-using System.Net.Configuration;
 using System.Text;
 
 namespace PSFileParse.MachO

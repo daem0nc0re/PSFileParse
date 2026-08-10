@@ -88,9 +88,19 @@ namespace PSFileParse.MachO
             if ((Match != null) &&
                 ((CSRequirementMatchOperation)Match != CSRequirementMatchOperation.Exists))
             {
+                var match = (CSRequirementMatchOperation)Match;
                 var length = BinaryHelper.ToUInt32Big(data, offset);
-                Operand2 = String.Format("\"{0}\"", BinaryHelper.GetUTF8String(data, offset + 4u, length));
+                var str = BinaryHelper.GetUTF8String(data, offset + 4u, length);
                 offset += ((length + 7u) & 0xFFFFFFFCu);
+
+                if (match == CSRequirementMatchOperation.Contains)
+                    Operand2 = String.Format("\"*{0}*\"", str);
+                else if (match == CSRequirementMatchOperation.BeginsWith)
+                    Operand2 = String.Format("\"{0}*\"", str);
+                else if (match == CSRequirementMatchOperation.EndsWith)
+                    Operand2 = String.Format("\"*{0}\"", str);
+                else
+                    Operand2 = String.Format("\"{0}\"", str);
             }
         }
 

@@ -113,6 +113,7 @@ Some custom object have special methods.
 * [GitHub - apple-oss-distributions/cctools](https://github.com/apple-oss-distributions/cctools)
 * [GitHub - apple-oss-distributions/dyld](https://github.com/apple-oss-distributions/dyld)
 * [GitHub - apple-oss-distributions/libsecurity_codesigning](https://github.com/apple-oss-distributions/libsecurity_codesigning)
+* [GitHub - apple-oss-distributions/Security](https://github.com/apple-oss-distributions/Security)
 * [Apple - Code Signing Guide](https://developer.apple.com/library/archive/documentation/Security/Conceptual/CodeSigningGuide/AboutCS/AboutCS.html)
 
 ### Portable Executable Format / Common Object File Format
