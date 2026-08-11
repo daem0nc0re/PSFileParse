@@ -156,11 +156,7 @@ namespace PSFileParse.MachO
                         if ((expr2 == "not") &&
                             ((expr1 != "not") && (expr1 != "and") && (expr1 != "or")))
                         {
-                            if (Regex.IsMatch(expr1, " (and|or) ") || Regex.IsMatch(expr1, "! "))
-                                expr2 = String.Format("! ({0})", expr1);
-                            else
-                                expr2 = String.Format("! {0}", expr1);
-
+                            expr2 = String.Format("!({0})", expr1);
                             expr_stack.Push(expr3);
                             expr_stack.Push(expr2);
                             logical_count--;
@@ -199,11 +195,7 @@ namespace PSFileParse.MachO
                         if ((expr2 == "not") &&
                             ((expr1 != "not") && (expr1 != "and") && (expr1 != "or")))
                         {
-                            if (Regex.IsMatch(expr1, " (and|or) ") || Regex.IsMatch(expr1, "! "))
-                                expr2 = String.Format("! ({0})", expr1);
-                            else
-                                expr2 = String.Format("! {0}", expr1);
-
+                            expr2 = String.Format("!({0})", expr1);
                             expr_stack.Push(expr2);
                             logical_count--;
                         }
