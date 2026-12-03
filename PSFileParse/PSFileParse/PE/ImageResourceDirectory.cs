@@ -89,8 +89,9 @@ namespace PSFileParse.PE
         }
 
 
-        public void Export(String destination)
+        public List<string> Export(String destination)
         {
+            List<string> exported = new List<string>();
             var base_dir = Path.GetFullPath(destination);
             var entries = new List<ImageResourceDirectoryEntry>(this.Entries);
 
@@ -137,12 +138,15 @@ namespace PSFileParse.PE
                             entry.LanguageId,
                             ext));
                         File.WriteAllBytes(content_path, bytes);
+                        exported.Add(content_path);
                     }
                 }
 
                 entries.Clear();
                 entries = next_entries;
             }
+
+            return exported;
         }
 
 
